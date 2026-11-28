@@ -48,7 +48,9 @@ const fileUrl = (id, name, dl) => `/api/file/${encodeURIComponent(id)}/${name.sp
 let lastResults = null;
 
 async function api(url) {
-  const r = await fetch(url);
+  let r;
+  try { r = await fetch(url); }
+  catch { throw new Error('Cannot reach the OpenMusic server. Open the site from its web address (not by double-clicking index.html) and make sure the server is running.'); }
   const body = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(body.error || `Error ${r.status}`);
   return body;
