@@ -1,0 +1,9 @@
+{
+  "name": "openmusic",
+  "version": "1.0.0",
+  "description": "Search, play and download free and openly licensed music from the Internet Archive. No API keys, no dependencies.",
+  "type": "module",
+  "scripts": { "start": "node server.js" },
+  "engines": { "node": ">=20" },
+  "license": "MIT"
+}
