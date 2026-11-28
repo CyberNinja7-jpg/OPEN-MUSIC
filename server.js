@@ -19,7 +19,18 @@ setInterval(() => hits.clear(), 60e3).unref();
 const limited = (ip) => { const n = (hits.get(ip) ?? 0) + 1; hits.set(ip, n); return n > 120; };
 
 const json = (res, code, body) => { res.writeHead(code, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(body)); };
-const archive = (url, init) => fetch(url, { ...init, headers: { 'User-Agent': 'OpenMusic/1.0', ...init?.headers }, signal: AbortSignal.timeout(20e3) });
+// fetch with one retry; "fetch failed" hides the real reason in err.cause, so surface it
+async function archive(url, init) {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await fetch(url, { ...init, headers: { 'User-Agent': 'Mozilla/5.0 (compatible; OpenMusic/1.0)', ...init?.headers }, signal: AbortSignal.timeout(25e3) });
+    } catch (err) {
+      const why = err.cause?.code || err.cause?.message || err.name || err.message;
+      console.error(`archive.org request failed (attempt ${attempt}): ${why}`, String(url));
+      if (attempt === 2) throw new Error(`Could not reach archive.org from the server (${why})`);
+    }
+  }
+}
 
 async function search(q) {
   const query = `(${q.replace(/[()"\\]/g, ' ')}) AND mediatype:audio AND (collection:opensource_audio OR collection:netlabels OR collection:etree OR collection:audio_music)`;
@@ -64,6 +75,10 @@ const server = http.createServer(async (req, res) => {
     if (limited(req.socket.remoteAddress)) return json(res, 429, { error: 'Too many requests, slow down' });
     const u = new URL(req.url, 'http://x');
     const p = u.pathname;
+    if (p === '/api/health') {
+      const r = await archive('https://archive.org/advancedsearch.php?q=mediatype:audio&fl[]=identifier&rows=1&output=json');
+      return json(res, r.ok ? 200 : 502, { ok: r.ok, archiveStatus: r.status, node: process.version });
+    }
     if (p === '/api/search') {
       const q = (u.searchParams.get('q') ?? '').trim().slice(0, 100);
       return q ? json(res, 200, await search(q)) : json(res, 400, { error: 'q required' });
