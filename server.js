@@ -1,6 +1,10 @@
 // OpenMusic: search, play and download free music from the Internet Archive (archive.org).
 // No API keys and no npm dependencies: only Node 20+ built-ins.
+import dns from 'node:dns';
 import http from 'node:http';
+
+// Many hosts have broken IPv6 routes, which shows up as ECONNREFUSED: use IPv4 addresses first.
+dns.setDefaultResultOrder('ipv4first');
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { Readable } from 'node:stream';
